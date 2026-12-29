@@ -1,5 +1,7 @@
 # Grape for Orca (`grape-orca`)
 
+English | [简体中文](README.zh-CN.md)
+
 Grape multi-agent DevOps workbench plugin for Orca desktop, inspired by [`grape-dsh`](https://gitcode.com/grape-dev/grape-dsh) and tailored for Orca's native worktree, terminal, agent launcher, secret store, and MCP ecosystem.
 
 ## Features
