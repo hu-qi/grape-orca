@@ -1,0 +1,193 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "grape-orca",
+  "name": "Grape",
+  "version": "0.1.0",
+  "description": "Grape multi-agent DevOps workbench for Orca: live pipeline monitor, cloud-local takeover, repo browser, issue chat, local worker onboarding, workspace dispatch, and MCP tools.",
+  "license": "MIT",
+  "homepage": "https://www.grapedev.cn",
+  "repository": "https://gitcode.com/huqi/grape-orca",
+  "engines": {
+    "orca": ">=1.4.291"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "grape",
+        "title": "Grape",
+        "icon": {
+          "path": "M12 2.5v3.5 M12 4.2c1.8-1.4 3.6-1.4 4.8-.4 M5.5 9.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M10 9.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M14.5 9.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M7.75 14a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M12.25 14a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M10 18.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+          "viewBox": "0 0 24 24",
+          "mode": "stroke"
+        },
+        "entry": "src/panel.ts",
+        "ui": "html",
+        "whenHidden": "keep"
+      }
+    ],
+    "commands": [
+      {
+        "id": "grape.refresh",
+        "title": "Grape: Refresh Pinned Issues & Worker Status",
+        "when": "global"
+      },
+      {
+        "id": "grape.worker.check",
+        "title": "Grape: Check Local Worker Status",
+        "when": "global"
+      }
+    ],
+    "events": [
+      { "on": "workspace.changed" },
+      { "on": "workspace.created" },
+      { "on": "agent.status.changed" }
+    ],
+    "hooks": [
+      { "event": "agent.launch.before", "onError": "pass" }
+    ],
+    "statusBarItems": [
+      {
+        "id": "grape-status",
+        "text": "Grape",
+        "icon": "layers",
+        "tone": "neutral",
+        "tooltip": "Grape: click to refresh pinned issues & worker status",
+        "command": "grape.refresh"
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "grape",
+        "command": "node",
+        "args": ["./mcp/grape-mcp.mjs"]
+      }
+    ],
+    "settings": [
+      {
+        "key": "baseUrl",
+        "title": "Grape base URL",
+        "description": "Grape server root without trailing slash (e.g. https://www.grapedev.cn). Token is stored encrypted in Orca secrets.",
+        "type": "string",
+        "default": "",
+        "placeholder": "https://www.grapedev.cn"
+      },
+      {
+        "key": "defaultAgent",
+        "title": "Default agent",
+        "description": "Agent CLI started when dispatching an issue or launching a takeover session in an Orca workspace.",
+        "type": "string",
+        "default": "claude",
+        "enum": ["claude", "codex", "gemini", "cursor", "qwen-code", "opencode", "dsh"],
+        "enumLabels": ["Claude Code", "Codex", "Gemini CLI", "Cursor CLI", "Qwen Code", "OpenCode", "DSH"]
+      },
+      {
+        "key": "deviceName",
+        "title": "Local worker device name",
+        "description": "Optional device name for this machine when onboarding as a Grape worker (defaults to orca-<hostname>).",
+        "type": "string",
+        "default": "",
+        "placeholder": "orca-worker-001"
+      },
+      {
+        "key": "statusFilter",
+        "title": "My issues status filter",
+        "description": "Optional status filter for My Issues queries. Empty shows all statuses.",
+        "type": "string",
+        "default": "",
+        "enum": ["", "active", "processing", "awaiting_input", "pending_review", "completed", "cancelled"],
+        "enumLabels": [
+          "All statuses",
+          "Active",
+          "Processing",
+          "Awaiting input",
+          "Pending review",
+          "Completed",
+          "Cancelled"
+        ]
+      },
+      {
+        "key": "repoKeyFilter",
+        "title": "My issues repository filter",
+        "description": "Optional repo_key (e.g. gitcode:owner/repo). Empty lists every repository.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "extraInstructions",
+        "title": "Extra dispatch instructions",
+        "description": "Appended to workspace dispatch prompts.",
+        "type": "string",
+        "default": "",
+        "multiline": true
+      },
+      {
+        "key": "autoWriteBack",
+        "title": "Auto write-back on dispatch completion",
+        "description": "When an Orca agent launched by Grape finishes, update the issue status and post a summary comment once.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "writeBackStatus",
+        "title": "Status after dispatch finishes",
+        "description": "Status written back to Grape when an agent finishes.",
+        "type": "string",
+        "default": "pending_review",
+        "enum": ["pending_review", "processing", "awaiting_input", ""],
+        "enumLabels": ["Pending review", "Processing", "Awaiting input", "Leave unchanged"]
+      },
+      {
+        "key": "autoWatchOnCreate",
+        "title": "Auto pin newly created issues",
+        "description": "Automatically add newly created or copied issues to the Live Focus pin list.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "maxBatch",
+        "title": "Batch dispatch limit",
+        "description": "Maximum issues started in one batch dispatch (1-8).",
+        "type": "integer",
+        "default": 3,
+        "minimum": 1,
+        "maximum": 8
+      },
+      {
+        "key": "vcsHost",
+        "title": "Self-hosted VCS domain",
+        "description": "Domain for repository/issue links outside gitcode.com and github.com (e.g. gitlab.internal.example.com).",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "injectAgentEnv",
+        "title": "Inject Grape env into local agents",
+        "description": "On local agent launch, inject GRAPE_BASE_URL and a 0600 GRAPE_AUTH_FILE path (never overwrites task session tokens).",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "takeoverRoot",
+        "title": "Takeover workspace root",
+        "description": "Local base directory for materialized takeover sessions when no matching Orca Git project is picked (defaults to ~/grape-workspaces).",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "settings:own" },
+    { "kind": "secrets:own" },
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" },
+    { "kind": "workspace:create" },
+    { "kind": "agent:read" },
+    { "kind": "agent:launch" },
+    { "kind": "notifications:show" }
+  ]
+}
