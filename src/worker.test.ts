@@ -406,6 +406,7 @@ describe('grape-orca worker integration', () => {
           terminalCmd = p.command || ''
           return { terminalId: 'term-atomcode-1' }
         },
+        'terminal.read': () => ({ lines: ['AtomCode ready > '], truncated: false }),
         'terminal.sendText': (params: unknown) => {
           const p = params as { text?: string }
           terminalText = p.text || ''
@@ -430,7 +431,9 @@ describe('grape-orca worker integration', () => {
       // If atomcode binary is on host, terminal.create runs `atomcode -y`; otherwise it falls back cleanly to claude.
       if (first.record.terminalId === 'term-atomcode-1') {
         assert.equal(first.record.agent, 'atomcode -y')
-        assert.equal(terminalCmd, 'atomcode -y')
+        assert.match(terminalCmd, /GRAPE_BASE_URL='https:\/\/grape\.example\.com'/)
+        assert.match(terminalCmd, /GRAPE_AUTH_FILE=/)
+        assert.match(terminalCmd, /atomcode -y$/)
         assert.match(terminalText, /#42/)
       } else {
         assert.equal(first.record.agent, 'claude')

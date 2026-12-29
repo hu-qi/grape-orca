@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, symlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { OrcaWorkerApi } from 'orca/worker'
+import { ensureAuthFile } from './auth-file'
 import { repoKeyFor } from './focus'
 import { GrapeClient, GrapeHttpError, normalizeRepos } from './grape-http'
 import { detectHostInfo } from './host-os'
@@ -413,6 +414,48 @@ export function probeLocalAgents(): AgentProbeResult {
   }
 }
 
+function shellQuote(val: string): string {
+  return `'${val.replace(/'/g, "'\\''")}'`
+}
+
+async function buildTerminalAgentCommand(orca: OrcaWorkerApi, command: string): Promise<string> {
+  try {
+    const { baseUrl, token, settings } = await readConnection(orca)
+    if (!settings.injectAgentEnv || !baseUrl) return command
+    const envPairs: string[] = [
+      `GRAPE_BASE_URL=${shellQuote(baseUrl)}`,
+      `GRAPE_SERVER_URL=${shellQuote(baseUrl)}`
+    ]
+    if (token) {
+      const authFile = ensureAuthFile(token)
+      if (authFile) envPairs.push(`GRAPE_AUTH_FILE=${shellQuote(authFile)}`)
+    }
+    return `env ${envPairs.join(' ')} ${command}`
+  } catch {
+    return command
+  }
+}
+
+async function waitForTerminalReady(orca: OrcaWorkerApi, terminalId: string): Promise<void> {
+  const deadline = Date.now() + 4_500
+  let sawOutput = false
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 250))
+    try {
+      const res = await orca.host.call('terminal.read', { terminalId, maxLines: 40 })
+      const nonEmpty = res.lines.some((l) => l.trim().length > 0)
+      if (nonEmpty) {
+        if (sawOutput) return
+        sawOutput = true
+      }
+    } catch {
+      // terminal.read unavailable (e.g. older host or mock): wait one more beat and proceed
+      await new Promise((r) => setTimeout(r, 350))
+      return
+    }
+  }
+}
+
 /**
  * Launch an agent in an Orca workspace.
  * Built-in Orca agent IDs use `agent.launch` directly; custom/terminal commands
@@ -437,12 +480,13 @@ export async function launchWorkspaceAgent(
     const binToken = chosen.split(/\s+/)[0] || 'atomcode'
     if (!opts.remoteHost && findLocalBinary(binToken)) {
       try {
+        const fullCommand = await buildTerminalAgentCommand(orca, chosen)
         const created = await orca.host.call('terminal.create', {
           workspaceId: opts.workspaceId,
           title: `${binToken} #${opts.issueNumber}`,
-          command: chosen
+          command: fullCommand
         })
-        await new Promise((r) => setTimeout(r, 350))
+        await waitForTerminalReady(orca, created.terminalId)
         await orca.host
           .call('terminal.sendText', {
             terminalId: created.terminalId,
