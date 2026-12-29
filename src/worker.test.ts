@@ -454,4 +454,62 @@ describe('grape-orca worker integration', () => {
       await w.deactivate()
     }
   })
+
+  test('writeBack still posts clarify comment when PUT /status returns 403', async () => {
+    const clarifies: string[] = []
+    workerMod.useFetchForTests(
+      createFetchMock(
+        [
+          {
+            method: 'PUT',
+            path: '/api/issues/57640/status',
+            handler: () => jsonRes({ code: 403, message: '无权操作该需求' }, 403)
+          },
+          {
+            method: 'POST',
+            path: '/api/issues/57640/clarify',
+            handler: async (_url, init) => {
+              const body = JSON.parse(String(init?.body || '{}')) as { message?: string }
+              clarifies.push(body.message || '')
+              return jsonRes({ ok: true })
+            }
+          }
+        ],
+        []
+      )
+    )
+
+    const host = mockHost({
+      secrets: { 'grape-token': 'grape_tok' },
+      settings: { baseUrl: 'https://grape.example.com', writeBackStatus: 'pending_review' },
+      results: {
+        'workspace.readContext': {
+          workspaceId: 'ws-focused',
+          branch: 'main',
+          displayName: 'app-main',
+          terminals: []
+        },
+        'agent.launch': () => ({ terminalId: 'term-403-test' })
+      }
+    })
+
+    const w = await mountWorker(workerMod, { host })
+    try {
+      await w.request('grape.dispatch.one', {
+        repoKey: 'gitcode:acme/app',
+        number: '57640',
+        issueId: 57640,
+        title: 'Issue owned by another user',
+        agent: 'claude'
+      })
+      const wb = await w.request('grape.dispatch.writeBack', { issueKey: 'gitcode:acme/app#57640' })
+      assert.equal(wb.commentPosted, true)
+      assert.equal(wb.status, '')
+      assert.match(wb.error || '', /无权操作该需求/)
+      assert.equal(clarifies.length, 1)
+      assert.match(clarifies[0] || '', /finished gitcode:acme\/app#57640/)
+    } finally {
+      await w.deactivate()
+    }
+  })
 })

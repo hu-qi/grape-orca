@@ -600,34 +600,55 @@ export async function writeBackDispatchRecord(
   const status = settings.writeBackStatus
   const records = await readDispatches(orca)
   let commentPosted = false
+  let statusUpdated = false
+  let statusNote = ''
   try {
     const client = clientFor(baseUrl, token, fetchImpl)
     if (record.issueId <= 0) {
       throw new Error('该派发记录缺少内部 issueId，无法回写 Grape')
     }
-    if (status) await client.setStatus(record.issueId, status)
-    const next: DispatchRecord = {
-      ...record,
-      state: 'written-back',
-      writeBackAt: Date.now(),
-      writeBackStatus: status
+    if (status) {
+      try {
+        await client.setStatus(record.issueId, status)
+        statusUpdated = true
+      } catch (statusErr) {
+        if (statusErr instanceof GrapeHttpError && (statusErr.status === 403 || statusErr.status === 400)) {
+          statusNote = `状态未变更（${statusErr.message}）`
+        } else {
+          throw statusErr
+        }
+      }
     }
-    let error: string | undefined
+    const now = Date.now()
+    let error: string | undefined = statusNote || undefined
     try {
       const msg = [
         `Orca agent ${record.agent} finished ${record.issueKey} in workspace "${record.workspaceName}".`,
         outcome ? `Agent outcome: ${outcome}.` : '',
-        `Status updated to ${status || '(unchanged)'} by grape-orca at ${new Date(next.writeBackAt!).toISOString()}.`
+        statusUpdated
+          ? `Status updated to ${status} by grape-orca at ${new Date(now).toISOString()}.`
+          : `Reported by grape-orca at ${new Date(now).toISOString()}${statusNote ? ` (${statusNote})` : ''}.`
       ]
         .filter(Boolean)
         .join('\n')
       await client.clarify(record.issueId, msg)
       commentPosted = true
     } catch (clarifyErr) {
-      error = clarifyErr instanceof Error ? clarifyErr.message : String(clarifyErr)
+      const cMsg = clarifyErr instanceof Error ? clarifyErr.message : String(clarifyErr)
+      error = statusNote ? `${statusNote}；评论失败：${cMsg}` : cMsg
+    }
+    if (!statusUpdated && !commentPosted) {
+      throw new Error(error || '状态更新与评论回写均未成功')
+    }
+    const next: DispatchRecord = {
+      ...record,
+      state: 'written-back',
+      writeBackAt: now,
+      writeBackStatus: statusUpdated ? status : '',
+      ...(error ? { writeBackError: error } : { writeBackError: '' })
     }
     await writeDispatches(orca, replaceDispatch(records, next))
-    return { issueKey: record.issueKey, status, commentPosted, error }
+    return { issueKey: record.issueKey, status: statusUpdated ? status : '', commentPosted, error }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     await writeDispatches(
