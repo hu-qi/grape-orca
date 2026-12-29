@@ -68,7 +68,7 @@ describe('grape-orca worker integration', () => {
             method: 'GET',
             path: '/api/version-gate',
             handler: () =>
-              jsonRes({ services: { 'grape-orca': { recommend_min_version: '0.2.0', required_min_version: '0.0.1' } } })
+              jsonRes({ services: { 'grape-orca': { recommend_min_version: '0.3.0', required_min_version: '0.0.1' } } })
           }
         ],
         httpCalls
