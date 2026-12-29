@@ -2,7 +2,7 @@ export const PANEL_CSS = `
 :root {
   --g-accent: #007aff;
   --g-accent-bg: color-mix(in srgb, #007aff 10%, transparent);
-  --g-accent-border: color-mix(in srgb, #007aff 28%, transparent);
+  --g-accent-border: color-mix(in srgb, #007aff 26%, transparent);
   --g-ok: #1a8f3e;
   --g-ok-bg: color-mix(in srgb, #1a8f3e 10%, transparent);
   --g-warn: #b26200;
@@ -12,24 +12,24 @@ export const PANEL_CSS = `
   --g-info: var(--g-accent);
   --g-info-bg: var(--g-accent-bg);
   --g-radius: 10px;
-  --g-card-radius: 14px;
-  --g-hairline: color-mix(in srgb, var(--orca-border) 72%, transparent);
-  --g-inset-bg: color-mix(in srgb, var(--orca-muted) 64%, transparent);
-  --g-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.035), 0 4px 12px rgba(0, 0, 0, 0.025);
+  --g-card-radius: 12px;
+  --g-hairline: color-mix(in srgb, var(--orca-border) 68%, transparent);
+  --g-surface: color-mix(in srgb, var(--orca-card) 86%, var(--orca-background));
+  --g-inset-bg: color-mix(in srgb, var(--orca-muted) 56%, transparent);
   --g-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 html.dark {
   --g-accent: #0a84ff;
   --g-accent-bg: color-mix(in srgb, #0a84ff 15%, transparent);
-  --g-accent-border: color-mix(in srgb, #0a84ff 34%, transparent);
+  --g-accent-border: color-mix(in srgb, #0a84ff 32%, transparent);
   --g-ok: #30d158;
   --g-ok-bg: color-mix(in srgb, #30d158 13%, transparent);
   --g-warn: #ffd60a;
   --g-warn-bg: color-mix(in srgb, #ffd60a 13%, transparent);
   --g-err: #ff453a;
   --g-err-bg: color-mix(in srgb, #ff453a 14%, transparent);
-  --g-inset-bg: color-mix(in srgb, var(--orca-muted) 52%, transparent);
-  --g-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.24), 0 6px 16px rgba(0, 0, 0, 0.14);
+  --g-surface: color-mix(in srgb, var(--orca-card) 92%, var(--orca-background));
+  --g-inset-bg: color-mix(in srgb, var(--orca-muted) 44%, transparent);
 }
 
 * { box-sizing: border-box; }
@@ -44,11 +44,11 @@ html.dark {
   background: transparent;
 }
 *::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--orca-muted-foreground) 24%, transparent);
+  background: color-mix(in srgb, var(--orca-muted-foreground) 22%, transparent);
   border-radius: 999px;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--orca-muted-foreground) 42%, transparent);
+  background: color-mix(in srgb, var(--orca-muted-foreground) 40%, transparent);
 }
 
 html, body {
@@ -59,7 +59,7 @@ html, body {
   color: var(--orca-foreground);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "HarmonyOS Sans SC", "PingFang SC", var(--orca-font-sans, "Segoe UI"), sans-serif;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.48;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -79,12 +79,12 @@ button, input, textarea, select {
   min-height: 0;
 }
 
-/* ── Sticky Translucent Header (Apple macOS / HarmonyOS Vibrancy) ── */
+/* ── Header ── */
 .g-header {
   flex: none;
-  padding: 10px 14px;
+  padding: 9px 14px;
   border-bottom: 1px solid var(--g-hairline);
-  background: color-mix(in srgb, var(--orca-background) 84%, transparent);
+  background: color-mix(in srgb, var(--orca-background) 86%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   display: flex;
@@ -102,8 +102,7 @@ button, input, textarea, select {
   flex: 1;
   min-width: 0;
   background: var(--g-inset-bg);
-  border: 1px solid var(--g-hairline);
-  border-radius: 10px;
+  border-radius: 9px;
   padding: 2px;
   gap: 2px;
 }
@@ -113,24 +112,21 @@ button, input, textarea, select {
   background: transparent;
   color: var(--orca-muted-foreground);
   padding: 4px 6px;
-  border-radius: 7.5px;
+  border-radius: 7px;
   cursor: pointer;
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
-  transition: background .18s var(--g-ease), color .16s ease, box-shadow .18s var(--g-ease), transform .12s ease;
+  transition: background .16s var(--g-ease), color .14s ease, box-shadow .16s var(--g-ease);
 }
 .g-seg-btn:hover:not(.active) {
   color: var(--orca-foreground);
-}
-.g-seg-btn:active {
-  transform: scale(0.97);
 }
 .g-seg-btn.active {
   background: var(--orca-card);
   color: var(--orca-foreground);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--g-hairline);
 }
 
 .g-body {
@@ -140,17 +136,18 @@ button, input, textarea, select {
   padding: 12px 14px 28px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
-/* ── Buttons & Controls ── */
+/* ── Buttons ── */
 .g-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 5px 11px;
-  border-radius: 9px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
   border: 1px solid var(--g-hairline);
   background: var(--orca-card);
   color: var(--orca-foreground);
@@ -158,17 +155,16 @@ button, input, textarea, select {
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
-  transition: background .14s ease, border-color .14s ease, opacity .14s ease, transform .1s var(--g-ease);
+  transition: background .13s ease, border-color .13s ease, opacity .13s ease, transform .1s var(--g-ease);
 }
 .g-btn:hover:not(:disabled) {
   background: var(--orca-accent);
-  border-color: color-mix(in srgb, var(--orca-border) 100%, transparent);
 }
 .g-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
 .g-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: default;
 }
 .g-btn-primary {
@@ -187,7 +183,6 @@ button, input, textarea, select {
 }
 .g-btn-tinted:hover:not(:disabled) {
   background: color-mix(in srgb, var(--g-accent) 18%, transparent);
-  border-color: transparent;
 }
 .g-btn-ghost {
   background: transparent;
@@ -195,58 +190,79 @@ button, input, textarea, select {
   color: var(--orca-muted-foreground);
 }
 .g-btn-ghost:hover:not(:disabled) {
-  background: var(--orca-accent);
+  background: var(--g-inset-bg);
   color: var(--orca-foreground);
-  border-color: transparent;
 }
 .g-btn-danger {
   color: var(--g-err);
-  border-color: color-mix(in srgb, var(--g-err) 32%, transparent);
+  border-color: color-mix(in srgb, var(--g-err) 30%, transparent);
   background: transparent;
 }
 .g-btn-danger:hover:not(:disabled) {
   background: var(--g-err-bg);
-  border-color: color-mix(in srgb, var(--g-err) 45%, transparent);
 }
 .g-btn-xs {
-  padding: 3px 8px;
-  font-size: 11px;
-  border-radius: 7px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  border-radius: 6px;
   gap: 4px;
 }
 .g-btn-pill {
   border-radius: 999px;
-  padding: 4px 10px;
+  padding: 0 11px;
 }
 
-/* ── Cards & Grouped Surfaces (HarmonyOS / macOS Inspector) ── */
+/* ── Surfaces & Inset Grouped Lists (macOS / HarmonyOS Native) ── */
 .g-card {
-  background: var(--orca-card);
+  background: var(--g-surface);
   color: var(--orca-card-foreground);
   border: 1px solid var(--g-hairline);
   border-radius: var(--g-card-radius);
-  padding: 13px 14px;
+  padding: 12px 13px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: var(--g-card-shadow);
+  gap: 9px;
 }
 .g-card-muted {
   background: var(--g-inset-bg);
-  box-shadow: none;
 }
 .g-inset {
   background: var(--g-inset-bg);
-  border-radius: 11px;
-  padding: 8px 10px;
+  border-radius: 10px;
+  padding: 9px 11px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.g-divider {
-  height: 1px;
-  background: var(--g-hairline);
-  margin: 2px 0;
+
+.g-group {
+  background: var(--g-surface);
+  border: 1px solid var(--g-hairline);
+  border-radius: var(--g-card-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.g-group-row {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  transition: background .12s ease;
+}
+.g-group-row + .g-group-row {
+  border-top: 1px solid var(--g-hairline);
+}
+.g-group-row:hover {
+  background: color-mix(in srgb, var(--orca-accent) 62%, transparent);
+}
+.g-group-row-static {
+  cursor: default;
+}
+.g-group-row-static:hover {
+  background: transparent;
 }
 
 .g-row {
@@ -266,7 +282,7 @@ button, input, textarea, select {
 .g-col {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 /* ── Typography ── */
@@ -280,11 +296,12 @@ button, input, textarea, select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 2px 2px;
-  font-size: 11.5px;
+  padding: 2px 2px 0;
+  font-size: 11px;
   font-weight: 600;
   color: var(--orca-muted-foreground);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   cursor: pointer;
   user-select: none;
 }
@@ -296,18 +313,44 @@ button, input, textarea, select {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+.g-caption {
+  color: var(--orca-muted-foreground);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
 .g-mono {
   font-family: var(--orca-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Status Pills & Dots ── */
+/* ── Empty State (Editorial, Unboxed) ── */
+.g-empty {
+  padding: 36px 18px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.g-empty-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--g-inset-bg);
+  color: var(--orca-muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+/* ── Status Dots & Quiet Badges ── */
 .g-tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 1.5px 7px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 500;
@@ -321,19 +364,35 @@ button, input, textarea, select {
 .g-tag-err { color: var(--g-err); background: var(--g-err-bg); }
 .g-tag-info { color: var(--g-info); background: var(--g-info-bg); }
 
+.g-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--orca-muted-foreground);
+  white-space: nowrap;
+}
+.g-status-ok { color: var(--g-ok); }
+.g-status-warn { color: var(--g-warn); }
+.g-status-err { color: var(--g-err); }
+.g-status-info { color: var(--g-info); }
+
 .g-dot {
   width: 7px;
   height: 7px;
   border-radius: 999px;
   display: inline-block;
   flex-shrink: 0;
+  background: var(--orca-muted-foreground);
 }
 .g-dot-ok { background: var(--g-ok); }
 .g-dot-warn { background: var(--g-warn); }
 .g-dot-err { background: var(--g-err); }
 .g-dot-info { background: var(--g-info); }
 
-/* ── Inputs & Search Bar ── */
+/* ── Inputs & Select ── */
 .g-search-wrap {
   position: relative;
   display: flex;
@@ -347,7 +406,7 @@ button, input, textarea, select {
   color: var(--orca-muted-foreground);
   pointer-events: none;
   display: inline-flex;
-  opacity: 0.75;
+  opacity: 0.7;
 }
 .g-input, .g-textarea, .g-select {
   width: 100%;
@@ -355,10 +414,13 @@ button, input, textarea, select {
   color: var(--orca-foreground);
   border: 1px solid var(--orca-input, var(--g-hairline));
   border-radius: 9px;
-  padding: 6px 10px;
+  padding: 5px 10px;
   font-size: 12.5px;
   outline: none;
   transition: border-color .14s ease, box-shadow .14s ease;
+}
+.g-input {
+  height: 30px;
 }
 .g-select-wrap {
   position: relative;
@@ -381,26 +443,27 @@ button, input, textarea, select {
   pointer-events: none;
   display: inline-flex;
   color: var(--orca-muted-foreground);
-  opacity: 0.78;
+  opacity: 0.75;
 }
 .g-search-wrap .g-input {
   padding-left: 30px;
-  border-radius: 10px;
+  border-radius: 9px;
 }
 .g-input:focus, .g-textarea:focus, .g-select:focus {
   border-color: var(--g-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--g-accent) 16%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--g-accent) 15%, transparent);
 }
 .g-textarea {
   resize: vertical;
   min-height: 64px;
   line-height: 1.5;
+  padding: 8px 10px;
 }
 
 /* ── Callouts & Toasts ── */
 .g-callout {
   padding: 8px 11px;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--g-inset-bg);
   font-size: 12px;
   display: flex;
@@ -418,143 +481,126 @@ button, input, textarea, select {
 }
 .g-toast {
   padding: 6px 10px;
-  border-radius: 10px;
+  border-radius: 9px;
   font-size: 12px;
   border: 1px solid var(--g-hairline);
-  animation: g-toast-in 0.18s var(--g-ease);
+  animation: g-toast-in 0.16s var(--g-ease);
 }
 
-/* ── Pipeline Node Chain (Sleek Step Cards) ── */
-.g-chain {
+/* ── Sleek Pipeline Stepper (No Box-Chain Clutter) ── */
+.g-stepper {
   display: flex;
   align-items: stretch;
-  gap: 5px;
+  gap: 4px;
   overflow-x: auto;
-  padding: 2px 0 4px;
+  padding: 2px 0;
 }
-.g-node {
-  flex: 0 0 108px;
-  border-radius: 11px;
-  border: 1px solid var(--g-hairline);
-  padding: 8px 9px;
+.g-step {
+  flex: 1 0 76px;
+  min-width: 76px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  background: var(--orca-background);
+  gap: 4px;
+  padding: 6px 6px 5px;
+  border-radius: 8px;
+  background: var(--g-inset-bg);
+  position: relative;
 }
-.g-node-0 { opacity: 0.56; }
-.g-node-1 { border-color: color-mix(in srgb, var(--g-accent) 45%, transparent); background: var(--g-accent-bg); }
-.g-node-2 { border-color: color-mix(in srgb, var(--g-ok) 36%, transparent); background: var(--g-ok-bg); }
-.g-node-3 { border-color: color-mix(in srgb, var(--g-err) 42%, transparent); background: var(--g-err-bg); }
-.g-node-4 { opacity: 0.7; }
-.g-node-5 { opacity: 0.6; border-style: dashed; }
-.g-node-6 { border-color: color-mix(in srgb, var(--g-warn) 45%, transparent); background: var(--g-warn-bg); }
-.g-node-tag { font-weight: 700; font-size: 11.5px; letter-spacing: 0.02em; }
-.g-node-meta {
+.g-step-bar {
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--g-hairline);
+  margin-bottom: 1px;
+}
+.g-step-2 .g-step-bar { background: var(--g-ok); }
+.g-step-1 .g-step-bar, .g-step-1 { background: var(--g-accent-bg); }
+.g-step-1 .g-step-bar { background: var(--g-accent); }
+.g-step-3 .g-step-bar { background: var(--g-err); }
+.g-step-4 .g-step-bar, .g-step-6 .g-step-bar { background: var(--g-warn); }
+.g-step-0, .g-step-5 { opacity: 0.62; }
+.g-step-tag {
+  font-weight: 600;
   font-size: 11px;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.g-step-meta {
+  font-size: 10.5px;
   color: var(--orca-muted-foreground);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
-.g-chain-arrow {
-  display: flex;
-  align-items: center;
-  color: var(--orca-muted-foreground);
-  opacity: 0.55;
-  flex: none;
-}
 
-/* ── List Rows & Filter Chips ── */
-.g-list-row {
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--g-hairline);
-  background: var(--orca-card);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  transition: background .14s ease, border-color .14s ease, transform .1s var(--g-ease);
-}
-.g-list-row:hover {
-  background: color-mix(in srgb, var(--orca-accent) 72%, var(--orca-card));
-  border-color: color-mix(in srgb, var(--orca-border) 100%, transparent);
-}
-.g-list-row:active {
-  transform: scale(0.992);
-}
-
+/* ── Filter Bar (Clean Segmented/Chip Strip) ── */
 .g-chip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
   align-items: center;
 }
 .g-chip {
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid var(--g-hairline);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--g-inset-bg);
   color: var(--orca-muted-foreground);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
-  transition: background .14s ease, color .14s ease, border-color .14s ease;
+  transition: background .12s ease, color .12s ease;
 }
 .g-chip:hover {
   color: var(--orca-foreground);
-  background: var(--g-inset-bg);
 }
 .g-chip.active {
-  border-color: transparent;
   background: var(--g-accent-bg);
   color: var(--g-accent);
   font-weight: 600;
 }
 
-/* ── HarmonyOS / Apple Settings Inset Key-Value Group ── */
+/* ── Settings / Inspector Key-Value Group ── */
 .g-kv-group {
-  border-radius: 11px;
-  background: var(--g-inset-bg);
+  border-radius: 10px;
+  background: var(--g-surface);
+  border: 1px solid var(--g-hairline);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 .g-kv-row {
   display: grid;
-  grid-template-columns: 86px 1fr;
+  grid-template-columns: 84px 1fr;
   gap: 8px;
-  padding: 7px 11px;
+  padding: 8px 11px;
   font-size: 12px;
   align-items: baseline;
 }
 .g-kv-row + .g-kv-row {
   border-top: 1px solid var(--g-hairline);
 }
-.g-kv {
-  display: grid;
-  grid-template-columns: 86px 1fr;
-  gap: 5px 10px;
-  font-size: 12px;
-}
-.g-kv-k { color: var(--orca-muted-foreground); }
+.g-kv-k { color: var(--orca-muted-foreground); font-size: 11.5px; }
 .g-kv-v { word-break: break-word; font-variant-numeric: tabular-nums; }
 
 .g-stat-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  border-radius: 10px;
+  background: var(--g-surface);
+  border: 1px solid var(--g-hairline);
+  overflow: hidden;
 }
 .g-stat {
-  padding: 9px 10px;
-  border-radius: 11px;
-  background: var(--orca-background);
-  border: 1px solid var(--g-hairline);
+  padding: 9px 11px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+.g-stat + .g-stat {
+  border-left: 1px solid var(--g-hairline);
 }
 .g-stat-val {
   font-size: 16px;
@@ -567,10 +613,10 @@ button, input, textarea, select {
 .g-timeline {
   display: flex;
   flex-direction: column;
-  padding-left: 12px;
+  padding-left: 13px;
   border-left: 1.5px solid var(--g-hairline);
   margin-left: 5px;
-  gap: 10px;
+  gap: 11px;
 }
 .g-timeline-item {
   position: relative;
@@ -581,29 +627,42 @@ button, input, textarea, select {
 }
 .g-timeline-dot {
   position: absolute;
-  left: -16px;
+  left: -17px;
   top: 5px;
   width: 7px;
   height: 7px;
   border-radius: 999px;
   background: var(--orca-muted-foreground);
-  border: 1.5px solid var(--orca-card);
+  border: 1.5px solid var(--orca-background);
+}
+
+/* ── Machine Hero Header ── */
+.g-machine-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0;
+}
+.g-dot-lg {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
 }
 
 /* ── Chat Experience ── */
 .g-chat-list {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   max-height: 160px;
   overflow-y: auto;
   padding-right: 2px;
 }
 .g-chat-item {
-  padding: 7px 10px;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  background: transparent;
+  padding: 7px 9px;
+  border-radius: 8px;
   cursor: pointer;
   display: flex;
   justify-content: space-between;
@@ -755,8 +814,8 @@ button, input, textarea, select {
   padding: 4px 8px 8px;
 }
 .g-icon-btn {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
   border: none;
   background: transparent;
@@ -766,14 +825,15 @@ button, input, textarea, select {
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: background .14s ease, color .14s ease, transform .1s ease;
+  flex-shrink: 0;
+  transition: background .13s ease, color .13s ease, transform .1s ease;
 }
 .g-icon-btn:hover:not(:disabled) {
-  background: var(--orca-accent);
+  background: var(--g-inset-bg);
   color: var(--orca-foreground);
 }
 .g-icon-btn:active:not(:disabled) {
-  transform: scale(0.93);
+  transform: scale(0.92);
 }
 .g-send-btn {
   width: 30px;
@@ -854,20 +914,17 @@ button, input, textarea, select {
   gap: 8px;
   text-align: left;
   padding: 9px 12px;
-  border-radius: 11px;
+  border-radius: 10px;
   border: 1px solid var(--g-hairline);
   background: var(--orca-background);
   color: var(--orca-foreground);
   font-size: 12px;
   cursor: pointer;
-  transition: background .14s ease, border-color .14s ease, transform .1s var(--g-ease);
+  transition: background .14s ease, border-color .14s ease;
 }
 .g-prompt-chip:hover {
   background: var(--g-accent-bg);
   border-color: var(--g-accent-border);
-}
-.g-prompt-chip:active {
-  transform: scale(0.99);
 }
 
 @keyframes g-pulse {
@@ -890,7 +947,7 @@ button, input, textarea, select {
 .g-typing i:nth-child(2) { animation-delay: 0.2s; }
 .g-typing i:nth-child(3) { animation-delay: 0.4s; }
 
-/* ── Modals (Apple Sheet / HarmonyOS Dialog) ── */
+/* ── Modals ── */
 @keyframes g-modal-in {
   from { opacity: 0; transform: translateY(8px) scale(0.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -915,18 +972,18 @@ button, input, textarea, select {
   background: var(--orca-popover, var(--orca-card));
   color: var(--orca-popover-foreground, var(--orca-foreground));
   border: 1px solid var(--g-hairline);
-  border-radius: 16px;
+  border-radius: 15px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.22);
-  animation: g-modal-in 0.2s var(--g-ease);
+  animation: g-modal-in 0.18s var(--g-ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .g-modal, .g-toast { animation: none; }
-  .g-btn, .g-seg-btn, .g-list-row, .g-prompt-chip, .g-icon-btn, .g-send-btn { transition: none; }
+  .g-btn, .g-seg-btn, .g-group-row, .g-prompt-chip, .g-icon-btn, .g-send-btn { transition: none; }
   .g-typing i { animation: none; opacity: 0.6; }
 }
 
