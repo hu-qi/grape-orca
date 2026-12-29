@@ -89,6 +89,7 @@ export interface PanelState {
   batchProjectId: string
   batchAgent: string
   dispatches: DispatchRecord[]
+  dispatchesOpen: boolean
 
   // Browse
   reposResult: ReposListResult | null
@@ -181,6 +182,7 @@ export function createInitialPanelState(): PanelState {
     batchProjectId: '',
     batchAgent: 'atomcode -y',
     dispatches: [],
+    dispatchesOpen: false,
 
     reposResult: null,
     reposLoading: false,

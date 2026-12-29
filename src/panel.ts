@@ -833,6 +833,11 @@ async function handleAction(el: HTMLElement): Promise<void> {
   }
 
   // Batch & Dispatches
+  if (act === 'dispatches-toggle') {
+    state.dispatchesOpen = !state.dispatchesOpen
+    render()
+    return
+  }
   if (act === 'batch-clear') {
     state.batchQueue = []
     render()
@@ -1387,6 +1392,7 @@ document.addEventListener('click', (e) => {
   if (actEl) {
     // Prevent row-click bubbling when pressing nested Pin/+Batch buttons inside issue rows.
     if (actEl !== target && target.closest('[data-act]') !== actEl) return
+    if (actEl.dataset.act === 'dispatches-toggle') e.preventDefault()
     e.stopPropagation()
     void handleAction(actEl)
   }

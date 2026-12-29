@@ -230,8 +230,8 @@ function renderDispatches(state: PanelState): string {
     })
     .join('')
   return `
-  <details>
-    <summary class="g-section-head" style="text-transform:none">Orca 派发记录（${state.dispatches.length}）</summary>
+  <details${state.dispatchesOpen ? ' open' : ''}>
+    <summary class="g-section-head" data-act="dispatches-toggle" style="text-transform:none">Orca 派发记录（${state.dispatches.length}）</summary>
     <div class="g-group" style="margin-top:6px">${rows}</div>
   </details>`
 }
