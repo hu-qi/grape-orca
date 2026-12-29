@@ -15,6 +15,19 @@ export interface ConnectionStatus {
   orcaVersion: string
 }
 
+export interface AgentProbeItem {
+  id: string
+  label: string
+  installed: boolean
+  binPath?: string
+}
+
+export interface AgentProbeResult {
+  agents: AgentProbeItem[]
+  atomcodeAvailable: boolean
+  probedAt: number
+}
+
 export interface PluginSettingsSnapshot {
   baseUrl: string
   defaultAgent: string
@@ -502,6 +515,7 @@ declare module 'orca' {
     'grape.connection.clear': { output: ConnectionStatus }
     'grape.settings.get': { output: PluginSettingsSnapshot }
     'grape.settings.set': { input: Partial<PluginSettingsSnapshot>; output: PluginSettingsSnapshot }
+    'grape.agents.probe': { output: AgentProbeResult }
     'grape.versionGate.get': { input: { force?: boolean }; output: VersionGateSnapshot }
 
     'grape.pins.list': { output: { pins: PinCardState[] } }

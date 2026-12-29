@@ -1,4 +1,5 @@
 import type {
+  AgentProbeResult,
   ChatConfigSnapshot,
   ChatConversationItem,
   ChatMessageItem,
@@ -58,7 +59,9 @@ export interface PanelState {
   baseUrlDraft: string
   tokenDraft: string
   defaultAgentDraft: string
+  defaultAgentCustomMode: boolean
   fallbackAgentDraft: string
+  agentProbe: AgentProbeResult | null
 
   // Live Focus & Pins
   pins: PinCardState[]
@@ -161,7 +164,9 @@ export function createInitialPanelState(): PanelState {
     baseUrlDraft: '',
     tokenDraft: '',
     defaultAgentDraft: 'atomcode -y',
+    defaultAgentCustomMode: false,
     fallbackAgentDraft: 'claude',
+    agentProbe: null,
 
     pins: [],
     pinsLoading: false,

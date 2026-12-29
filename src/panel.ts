@@ -163,9 +163,10 @@ async function copyText(text: string, okMsg: string): Promise<void> {
 }
 
 async function refreshConnection(): Promise<void> {
-  const [conn, settings] = await Promise.all([
+  const [conn, settings, probe] = await Promise.all([
     rpc('grape.connection.get'),
-    rpc('grape.settings.get').catch(() => null)
+    rpc('grape.settings.get').catch(() => null),
+    rpc('grape.agents.probe').catch(() => null)
   ])
   state.connection = conn
   state.baseUrlDraft = conn.baseUrl
@@ -174,6 +175,7 @@ async function refreshConnection(): Promise<void> {
     state.fallbackAgentDraft = settings.fallbackAgent || 'claude'
     state.batchAgent = settings.defaultAgent || 'atomcode -y'
   }
+  if (probe) state.agentProbe = probe
   if (!conn.configured) state.settingsOpen = true
   render()
 }
@@ -458,6 +460,31 @@ async function handleAction(el: HTMLElement): Promise<void> {
   if (act === 'gate-dismiss') {
     state.gateDismissed = true
     render()
+    return
+  }
+  if (act === 'agents-probe') {
+    try {
+      const probe = await rpc('grape.agents.probe')
+      state.agentProbe = probe
+      render()
+      const installedCount = probe.agents.filter((a) => a.installed).length + (probe.atomcodeAvailable ? 1 : 0)
+      setNotice('ok', `已探测本机可用 Agent（共 ${installedCount} 个已安装）`)
+    } catch (err) {
+      setNotice('err', err instanceof Error ? err.message : String(err))
+    }
+    return
+  }
+  if (act === 'default-agent-save') {
+    const val = state.defaultAgentDraft.trim() || 'atomcode -y'
+    state.defaultAgentDraft = val
+    state.batchAgent = val
+    try {
+      await rpc('grape.settings.set', { defaultAgent: val })
+      render()
+      setNotice('ok', `已将默认 Agent 设为 ${val}`)
+    } catch (err) {
+      setNotice('err', err instanceof Error ? err.message : String(err))
+    }
     return
   }
   if (act === 'conn-save') {
@@ -1427,11 +1454,20 @@ document.addEventListener('change', (e) => {
   if (!bind) return
   if (bind === 'batchProjectId') state.batchProjectId = el.value
   else if (bind === 'batchAgent') state.batchAgent = el.value
-  else if (bind === 'defaultAgentDraft') {
+  else if (bind === 'defaultAgentSelect') {
+    if (el.value === '__custom__') {
+      state.defaultAgentCustomMode = true
+      render()
+      return
+    }
+    state.defaultAgentCustomMode = false
     state.defaultAgentDraft = el.value
     state.batchAgent = el.value
     void rpc('grape.settings.set', { defaultAgent: el.value })
-      .then(() => setNotice('ok', `已将默认 Agent 设为 ${el.value}`))
+      .then(() => {
+        render()
+        setNotice('ok', `已将默认 Agent 设为 ${el.value}`)
+      })
       .catch((err) => setNotice('err', err instanceof Error ? err.message : String(err)))
   } else if (bind === 'fallbackAgentDraft') {
     state.fallbackAgentDraft = el.value

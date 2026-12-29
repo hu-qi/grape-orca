@@ -90,8 +90,8 @@
         "description": "Built-in Orca agent used when AtomCode is unavailable or fails to launch.",
         "type": "string",
         "default": "claude",
-        "enum": ["claude", "codex", "gemini", "cursor", "qwen-code", "opencode", "dsh"],
-        "enumLabels": ["Claude Code", "Codex", "Gemini CLI", "Cursor CLI", "Qwen Code", "OpenCode", "DSH"]
+        "enum": ["claude", "codex", "gemini", "cursor", "qwen-code", "opencode", "dsh", "kimi", "qoder", "kiro"],
+        "enumLabels": ["Claude Code", "Codex", "Gemini CLI", "Cursor CLI", "Qwen Code", "OpenCode", "DSH", "Kimi CLI", "Qoder", "Kiro"]
       },
       {
         "key": "deviceName",

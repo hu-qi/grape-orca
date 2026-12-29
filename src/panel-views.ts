@@ -1028,28 +1028,74 @@ export function renderPanelHtml(state: PanelState): string {
         </div>
         <input class="g-input" placeholder="Grape 服务地址，如 https://www.grapedev.cn" value="${escapeHtml(state.baseUrlDraft)}" data-bind="baseUrlDraft" />
         <input class="g-input" type="password" placeholder="${conn?.hasToken ? '已加密保存（粘贴新 grape_ Key 可替换）' : 'grape_...'}" value="${escapeHtml(state.tokenDraft)}" data-bind="tokenDraft" />
-        <div class="g-kv-group">
-          <div class="g-kv-row" style="align-items:center">
-            <span class="g-kv-k">默认 Agent</span>
-            ${selectWrap(
-              `<select class="g-select" data-bind="defaultAgentDraft">
-                ${['atomcode -y', 'atomcode', 'claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
-                  .map((a) => `<option value="${a}" ${a === state.defaultAgentDraft ? 'selected' : ''}>${a}</option>`)
-                  .join('')}
-              </select>`
-            )}
-          </div>
-          <div class="g-kv-row" style="align-items:center">
-            <span class="g-kv-k">Orca 兜底</span>
-            ${selectWrap(
-              `<select class="g-select" data-bind="fallbackAgentDraft">
-                ${['claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
-                  .map((a) => `<option value="${a}" ${a === state.fallbackAgentDraft ? 'selected' : ''}>${a}</option>`)
-                  .join('')}
-              </select>`
-            )}
-          </div>
-        </div>
+        ${(() => {
+          const probe = state.agentProbe
+          const builtinList = probe?.agents ?? [
+            { id: 'claude', label: 'Claude Code', installed: false },
+            { id: 'codex', label: 'Codex', installed: false },
+            { id: 'gemini', label: 'Gemini CLI', installed: false },
+            { id: 'cursor', label: 'Cursor CLI', installed: false },
+            { id: 'qwen-code', label: 'Qwen Code', installed: false },
+            { id: 'opencode', label: 'OpenCode', installed: false },
+            { id: 'dsh', label: 'DSH', installed: false },
+            { id: 'kimi', label: 'Kimi CLI', installed: false },
+            { id: 'qoder', label: 'Qoder', installed: false },
+            { id: 'kiro', label: 'Kiro', installed: false }
+          ]
+          const presets = ['atomcode -y', 'atomcode', ...builtinList.map((a) => a.id)]
+          const isCustom = state.defaultAgentCustomMode || !presets.includes(state.defaultAgentDraft)
+          const mark = (id: string) => {
+            if (!probe) return ''
+            if (id === 'atomcode -y' || id === 'atomcode') return probe.atomcodeAvailable ? '● ' : '○ '
+            const found = probe.agents.find((a) => a.id === id)
+            return found ? (found.installed ? '● ' : '○ ') : ''
+          }
+          return `
+          <div class="g-kv-group">
+            <div class="g-kv-row" style="align-items:center">
+              <span class="g-kv-k">默认 Agent</span>
+              <div class="g-row" style="flex:1;min-width:0">
+                ${selectWrap(
+                  `<select class="g-select" data-bind="defaultAgentSelect">
+                    ${presets
+                      .map(
+                        (a) =>
+                          `<option value="${escapeHtml(a)}" ${!isCustom && a === state.defaultAgentDraft ? 'selected' : ''}>${escapeHtml(mark(a) + a)}</option>`
+                      )
+                      .join('')}
+                    <option value="__custom__" ${isCustom ? 'selected' : ''}>自定义命令…</option>
+                  </select>`,
+                  'flex:1'
+                )}
+                <button class="g-icon-btn" data-act="agents-probe" title="探测本机已安装 Agent" aria-label="探测本机已安装 Agent">${icon('refresh', 13)}</button>
+              </div>
+            </div>
+            ${
+              isCustom
+                ? `<div class="g-kv-row" style="align-items:center">
+                    <span class="g-kv-k">自定义命令</span>
+                    <div class="g-row" style="flex:1;min-width:0">
+                      <input class="g-input" placeholder="如 atomcode -y --model ..." value="${escapeHtml(state.defaultAgentDraft)}" data-bind="defaultAgentDraft" data-enter-act="default-agent-save" />
+                      <button class="g-btn g-btn-xs g-btn-primary" data-act="default-agent-save">应用</button>
+                    </div>
+                  </div>`
+                : ''
+            }
+            <div class="g-kv-row" style="align-items:center">
+              <span class="g-kv-k">Orca 兜底</span>
+              ${selectWrap(
+                `<select class="g-select" data-bind="fallbackAgentDraft">
+                  ${builtinList
+                    .map(
+                      (a) =>
+                        `<option value="${escapeHtml(a.id)}" ${a.id === state.fallbackAgentDraft ? 'selected' : ''}>${escapeHtml(mark(a.id) + a.id)}</option>`
+                    )
+                    .join('')}
+                </select>`
+              )}
+            </div>
+          </div>`
+        })()}
         <div class="g-row g-wrap">
           <button class="g-btn g-btn-primary" data-act="conn-save">保存并测试</button>
           <button class="g-btn g-btn-danger" data-act="conn-clear">清除凭据</button>

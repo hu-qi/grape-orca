@@ -15,6 +15,8 @@ import {
 } from './local-runtime'
 import { derivePipelineViewFromData, projectSceneNodes } from './pipeline-model'
 import type {
+  AgentProbeItem,
+  AgentProbeResult,
   ConnectionStatus,
   DispatchRecord,
   OrcaTargets,
@@ -354,21 +356,68 @@ export function branchNameForIssue(number: string, title: string): string {
   return `grape/${cleanNum}${slug ? `-${slug}` : ''}`
 }
 
+export const ORCA_BUILTIN_AGENTS: ReadonlyArray<{ id: string; label: string; bin: string }> = [
+  { id: 'claude', label: 'Claude Code', bin: 'claude' },
+  { id: 'codex', label: 'Codex', bin: 'codex' },
+  { id: 'gemini', label: 'Gemini CLI', bin: 'gemini' },
+  { id: 'cursor', label: 'Cursor CLI', bin: 'cursor' },
+  { id: 'qwen-code', label: 'Qwen Code', bin: 'qwen' },
+  { id: 'opencode', label: 'OpenCode', bin: 'opencode' },
+  { id: 'dsh', label: 'DSH', bin: 'dsh' },
+  { id: 'kimi', label: 'Kimi CLI', bin: 'kimi' },
+  { id: 'qoder', label: 'Qoder', bin: 'qoder' },
+  { id: 'kiro', label: 'Kiro', bin: 'kiro' }
+]
+
+const ORCA_BUILTIN_ID_SET = new Set(ORCA_BUILTIN_AGENTS.map((a) => a.id))
+
+export function isOrcaBuiltinAgent(agent: string): boolean {
+  return ORCA_BUILTIN_ID_SET.has(agent.trim())
+}
+
 export function isAtomcodeCommand(agent: string): boolean {
   const trimmed = agent.trim()
   return trimmed === 'atomcode -y' || trimmed === 'atomcode'
 }
 
-function hasLocalAtomcodeBinary(): boolean {
-  if (existsSync(join(homedir(), '.local/bin/atomcode'))) return true
-  if (existsSync('/opt/homebrew/bin/atomcode') || existsSync('/usr/local/bin/atomcode')) return true
-  return runLocal('which', ['atomcode']).ok
+function findLocalBinary(binName: string): string | undefined {
+  const clean = binName.trim().split(/\s+/)[0] || ''
+  if (!clean) return undefined
+  const candidates = [
+    join(homedir(), '.local/bin', clean),
+    join('/opt/homebrew/bin', clean),
+    join('/usr/local/bin', clean)
+  ]
+  for (const p of candidates) {
+    if (existsSync(p)) return p
+  }
+  const res = runLocal('which', [clean])
+  if (res.ok && res.stdout.trim()) return res.stdout.trim().split('\n')[0]?.trim()
+  return undefined
+}
+
+export function probeLocalAgents(): AgentProbeResult {
+  const agents: AgentProbeItem[] = ORCA_BUILTIN_AGENTS.map((a) => {
+    const binPath = findLocalBinary(a.bin)
+    return {
+      id: a.id,
+      label: a.label,
+      installed: Boolean(binPath),
+      ...(binPath ? { binPath } : {})
+    }
+  })
+  return {
+    agents,
+    atomcodeAvailable: Boolean(findLocalBinary('atomcode')),
+    probedAt: Date.now()
+  }
 }
 
 /**
  * Launch an agent in an Orca workspace.
- * For `atomcode -y` / `atomcode`, starts via `terminal.create` + `terminal.sendText` on local hosts
- * and falls back to Orca's native `agent.launch` (`fallbackAgent`, default `claude`) when unavailable.
+ * Built-in Orca agent IDs use `agent.launch` directly; custom/terminal commands
+ * (including `atomcode -y`) run via `terminal.create` + `terminal.sendText` on local hosts
+ * and fall back to Orca's native `agent.launch` (`fallbackAgent`, default `claude`) when unavailable.
  */
 export async function launchWorkspaceAgent(
   orca: OrcaWorkerApi,
@@ -384,12 +433,13 @@ export async function launchWorkspaceAgent(
   const chosen = opts.agent.trim() || 'atomcode -y'
   const fallback = (opts.fallbackAgent || 'claude').trim()
 
-  if (isAtomcodeCommand(chosen)) {
-    if (!opts.remoteHost && hasLocalAtomcodeBinary()) {
+  if (!isOrcaBuiltinAgent(chosen)) {
+    const binToken = chosen.split(/\s+/)[0] || 'atomcode'
+    if (!opts.remoteHost && findLocalBinary(binToken)) {
       try {
         const created = await orca.host.call('terminal.create', {
           workspaceId: opts.workspaceId,
-          title: `atomcode #${opts.issueNumber}`,
+          title: `${binToken} #${opts.issueNumber}`,
           command: chosen
         })
         await new Promise((r) => setTimeout(r, 350))

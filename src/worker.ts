@@ -88,13 +88,14 @@ import {
   dispatchSingleIssue,
   fetchPipelineWithScene,
   installGrapeCliLocal,
-  isAtomcodeCommand,
+  isOrcaBuiltinAgent,
   launchWorkspaceAgent,
   loadReposSnapshot,
   MAX_PINS,
   PIN_CACHE_TTL_MS,
   pinKeyOf,
   probeGrapeCli,
+  probeLocalAgents,
   readAllSettings,
   readConnection,
   readDispatches,
@@ -320,6 +321,8 @@ export default function activate(orca: OrcaWorkerApi): void {
     await refreshWarmState()
     return readAllSettings(orca)
   })
+
+  handlePanel('grape.agents.probe', async () => probeLocalAgents())
 
   handlePanel('grape.versionGate.get', async (input) => {
     const { force } = input ?? {}
@@ -1040,7 +1043,7 @@ export default function activate(orca: OrcaWorkerApi): void {
         let workspaceId = ''
         let terminalId = ''
         let finalAgent = chosenAgent
-        if (isAtomcodeCommand(chosenAgent)) {
+        if (!isOrcaBuiltinAgent(chosenAgent)) {
           const created = await orca.host.call('workspace.create', {
             projectId: targetProject.id,
             ...(targetProject.hostId ? { hostId: targetProject.hostId } : {}),
