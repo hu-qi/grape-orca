@@ -163,9 +163,17 @@ async function copyText(text: string, okMsg: string): Promise<void> {
 }
 
 async function refreshConnection(): Promise<void> {
-  const conn = await rpc('grape.connection.get')
+  const [conn, settings] = await Promise.all([
+    rpc('grape.connection.get'),
+    rpc('grape.settings.get').catch(() => null)
+  ])
   state.connection = conn
   state.baseUrlDraft = conn.baseUrl
+  if (settings) {
+    state.defaultAgentDraft = settings.defaultAgent || 'atomcode -y'
+    state.fallbackAgentDraft = settings.fallbackAgent || 'claude'
+    state.batchAgent = settings.defaultAgent || 'atomcode -y'
+  }
   if (!conn.configured) state.settingsOpen = true
   render()
 }
@@ -454,6 +462,10 @@ async function handleAction(el: HTMLElement): Promise<void> {
   }
   if (act === 'conn-save') {
     try {
+      await rpc('grape.settings.set', {
+        defaultAgent: state.defaultAgentDraft,
+        fallbackAgent: state.fallbackAgentDraft
+      }).catch(() => {})
       const next = await rpc('grape.connection.save', {
         baseUrl: state.baseUrlDraft,
         token: state.tokenDraft || undefined
@@ -1396,7 +1408,18 @@ document.addEventListener('change', (e) => {
   if (!bind) return
   if (bind === 'batchProjectId') state.batchProjectId = el.value
   else if (bind === 'batchAgent') state.batchAgent = el.value
-  else if (bind === 'createSceneId') state.createSceneId = el.value
+  else if (bind === 'defaultAgentDraft') {
+    state.defaultAgentDraft = el.value
+    state.batchAgent = el.value
+    void rpc('grape.settings.set', { defaultAgent: el.value })
+      .then(() => setNotice('ok', `已将默认 Agent 设为 ${el.value}`))
+      .catch((err) => setNotice('err', err instanceof Error ? err.message : String(err)))
+  } else if (bind === 'fallbackAgentDraft') {
+    state.fallbackAgentDraft = el.value
+    void rpc('grape.settings.set', { fallbackAgent: el.value })
+      .then(() => setNotice('ok', `已将 Orca 兜底 Agent 设为 ${el.value}`))
+      .catch((err) => setNotice('err', err instanceof Error ? err.message : String(err)))
+  } else if (bind === 'createSceneId') state.createSceneId = el.value
   else if (bind === 'chatRepoKey') {
     state.chatRepoKey = el.value
     void loadChatConversations()

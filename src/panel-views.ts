@@ -170,7 +170,7 @@ function renderBatchTray(state: PanelState): string {
         `<option value="${escapeHtml(p.id)}" ${p.id === state.batchProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
     )
     .join('')
-  const agents = ['claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
+  const agents = ['atomcode -y', 'atomcode', 'claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
     .map((a) => `<option value="${a}" ${a === state.batchAgent ? 'selected' : ''}>${a}</option>`)
     .join('')
   return `
@@ -1011,6 +1011,24 @@ export function renderPanelHtml(state: PanelState): string {
         </div>
         <input class="g-input" placeholder="Grape 服务地址，如 https://www.grapedev.cn" value="${escapeHtml(state.baseUrlDraft)}" data-bind="baseUrlDraft" />
         <input class="g-input" type="password" placeholder="${conn?.hasToken ? '已加密保存（粘贴新 grape_ Key 可替换）' : 'grape_...'}" value="${escapeHtml(state.tokenDraft)}" data-bind="tokenDraft" />
+        <div class="g-kv-group">
+          <div class="g-kv-row" style="align-items:center">
+            <span class="g-kv-k">默认 Agent</span>
+            <select class="g-select" data-bind="defaultAgentDraft">
+              ${['atomcode -y', 'atomcode', 'claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
+                .map((a) => `<option value="${a}" ${a === state.defaultAgentDraft ? 'selected' : ''}>${a}</option>`)
+                .join('')}
+            </select>
+          </div>
+          <div class="g-kv-row" style="align-items:center">
+            <span class="g-kv-k">Orca 兜底</span>
+            <select class="g-select" data-bind="fallbackAgentDraft">
+              ${['claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
+                .map((a) => `<option value="${a}" ${a === state.fallbackAgentDraft ? 'selected' : ''}>${a}</option>`)
+                .join('')}
+            </select>
+          </div>
+        </div>
         <div class="g-row g-wrap">
           <button class="g-btn g-btn-primary" data-act="conn-save">保存并测试</button>
           <button class="g-btn g-btn-danger" data-act="conn-clear">清除凭据</button>

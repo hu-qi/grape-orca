@@ -88,6 +88,8 @@ import {
   dispatchSingleIssue,
   fetchPipelineWithScene,
   installGrapeCliLocal,
+  isAtomcodeCommand,
+  launchWorkspaceAgent,
   loadReposSnapshot,
   MAX_PINS,
   PIN_CACHE_TTL_MS,
@@ -765,7 +767,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       let targetCwd = ''
       let terminalId = ''
       let launchError = ''
-      const chosenLaunchAgent = (launchAgent || settings.defaultAgent || 'claude').trim()
+      let chosenLaunchAgent = (launchAgent || settings.defaultAgent || 'atomcode -y').trim()
 
       // Prefer launching directly inside an Orca worktree/workspace when requested or project matched.
       const targets = await readOrcaTargets(orca).catch(() => null)
@@ -817,12 +819,15 @@ export default function activate(orca: OrcaWorkerApi): void {
 
       if (workspaceId) {
         try {
-          const launched = await orca.host.call('agent.launch', {
+          const launched = await launchWorkspaceAgent(orca, {
             workspaceId,
+            issueNumber: cleanIssue,
             agent: chosenLaunchAgent,
-            prompt
+            prompt,
+            fallbackAgent: settings.fallbackAgent || 'claude'
           })
           terminalId = launched.terminalId
+          chosenLaunchAgent = launched.agent
           takeoverWorkspaces.set(takeoverId, { workspaceId, terminalId })
           await orca.host.call('workspace.open', { workspaceId }).catch(() => {})
           if (!isLegacyTakeoverId(takeoverId)) {
@@ -1007,7 +1012,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!targetProject) {
       throw new Error('请选择一个 Git 项目作为批量派发的目标仓库')
     }
-    const chosenAgent = (agent || settings.defaultAgent || 'claude').trim()
+    const chosenAgent = (agent || settings.defaultAgent || 'atomcode -y').trim()
     const limit = settings.maxBatch
     const dispatched: DispatchRecord[] = []
     const failed: Array<{ issueKey: string; error: string }> = issues.slice(limit).map((i) => ({
@@ -1019,34 +1024,60 @@ export default function activate(orca: OrcaWorkerApi): void {
     for (const item of issues.slice(0, limit)) {
       const key = `${item.repoKey}#${item.number}`
       try {
-        const created = await orca.host.call('workspace.create', {
-          projectId: targetProject.id,
-          ...(targetProject.hostId ? { hostId: targetProject.hostId } : {}),
-          name: branchNameForIssue(item.number, item.title),
-          agent: chosenAgent,
-          prompt: buildDispatchPrompt(
-            {
-              repoKey: item.repoKey,
-              number: item.number,
-              title: item.title,
-              status: item.status || 'active',
-              stage: item.stage || '',
-              sceneName: item.sceneName || '',
-              description: item.description || ''
-            },
-            settings.extraInstructions
-          )
-        })
+        const wsName = branchNameForIssue(item.number, item.title)
+        const itemPrompt = buildDispatchPrompt(
+          {
+            repoKey: item.repoKey,
+            number: item.number,
+            title: item.title,
+            status: item.status || 'active',
+            stage: item.stage || '',
+            sceneName: item.sceneName || '',
+            description: item.description || ''
+          },
+          settings.extraInstructions
+        )
+        let workspaceId = ''
+        let terminalId = ''
+        let finalAgent = chosenAgent
+        if (isAtomcodeCommand(chosenAgent)) {
+          const created = await orca.host.call('workspace.create', {
+            projectId: targetProject.id,
+            ...(targetProject.hostId ? { hostId: targetProject.hostId } : {}),
+            name: wsName
+          })
+          workspaceId = created.workspaceId
+          const launched = await launchWorkspaceAgent(orca, {
+            workspaceId,
+            issueNumber: item.number,
+            agent: chosenAgent,
+            prompt: itemPrompt,
+            fallbackAgent: settings.fallbackAgent || 'claude',
+            remoteHost: Boolean(targetProject.hostId && targetProject.hostId !== 'local')
+          })
+          terminalId = launched.terminalId
+          finalAgent = launched.agent
+        } else {
+          const created = await orca.host.call('workspace.create', {
+            projectId: targetProject.id,
+            ...(targetProject.hostId ? { hostId: targetProject.hostId } : {}),
+            name: wsName,
+            agent: chosenAgent,
+            prompt: itemPrompt
+          })
+          workspaceId = created.workspaceId
+          terminalId = created.terminalId ?? ''
+        }
         const rec: DispatchRecord = {
           issueKey: key,
           issueId: item.issueId,
           repoKey: item.repoKey,
           number: item.number,
           title: item.title,
-          workspaceId: created.workspaceId,
-          workspaceName: branchNameForIssue(item.number, item.title),
-          terminalId: created.terminalId ?? '',
-          agent: chosenAgent,
+          workspaceId,
+          workspaceName: wsName,
+          terminalId,
+          agent: finalAgent,
           dispatchedAt: Date.now(),
           state: 'running'
         }

@@ -80,6 +80,15 @@
         "title": "Default agent",
         "description": "Agent CLI started when dispatching an issue or launching a takeover session in an Orca workspace.",
         "type": "string",
+        "default": "atomcode -y",
+        "enum": ["atomcode -y", "atomcode", "claude", "codex", "gemini", "cursor", "qwen-code", "opencode", "dsh"],
+        "enumLabels": ["AtomCode (-y)", "AtomCode", "Claude Code", "Codex", "Gemini CLI", "Cursor CLI", "Qwen Code", "OpenCode", "DSH"]
+      },
+      {
+        "key": "fallbackAgent",
+        "title": "Orca fallback agent",
+        "description": "Built-in Orca agent used when AtomCode is unavailable or fails to launch.",
+        "type": "string",
         "default": "claude",
         "enum": ["claude", "codex", "gemini", "cursor", "qwen-code", "opencode", "dsh"],
         "enumLabels": ["Claude Code", "Codex", "Gemini CLI", "Cursor CLI", "Qwen Code", "OpenCode", "DSH"]
@@ -188,6 +197,7 @@
     { "kind": "workspace:create" },
     { "kind": "agent:read" },
     { "kind": "agent:launch" },
+    { "kind": "terminal:send" },
     { "kind": "notifications:show" }
   ]
 }

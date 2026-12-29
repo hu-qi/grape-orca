@@ -1,4 +1,6 @@
 import { existsSync, mkdirSync, symlinkSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { repoKeyFor } from './focus'
 import { GrapeClient, GrapeHttpError, normalizeRepos } from './grape-http'
@@ -38,7 +40,8 @@ export const REPOS_CACHE_TTL_MS = 300_000
 
 export const DEFAULT_SETTINGS: PluginSettingsSnapshot = {
   baseUrl: '',
-  defaultAgent: 'claude',
+  defaultAgent: 'atomcode -y',
+  fallbackAgent: 'claude',
   deviceName: '',
   statusFilter: '',
   repoKeyFilter: '',
@@ -60,7 +63,8 @@ export async function readAllSettings(orca: OrcaWorkerApi): Promise<PluginSettin
     typeof raw[k] === 'number' && Number.isFinite(raw[k]) ? (raw[k] as number) : fb
   return {
     baseUrl: str('baseUrl'),
-    defaultAgent: str('defaultAgent', DEFAULT_SETTINGS.defaultAgent) || 'claude',
+    defaultAgent: str('defaultAgent', DEFAULT_SETTINGS.defaultAgent) || 'atomcode -y',
+    fallbackAgent: str('fallbackAgent', DEFAULT_SETTINGS.fallbackAgent) || 'claude',
     deviceName: str('deviceName'),
     statusFilter: str('statusFilter'),
     repoKeyFilter: str('repoKeyFilter'),
@@ -350,6 +354,73 @@ export function branchNameForIssue(number: string, title: string): string {
   return `grape/${cleanNum}${slug ? `-${slug}` : ''}`
 }
 
+export function isAtomcodeCommand(agent: string): boolean {
+  const trimmed = agent.trim()
+  return trimmed === 'atomcode -y' || trimmed === 'atomcode'
+}
+
+function hasLocalAtomcodeBinary(): boolean {
+  if (existsSync(join(homedir(), '.local/bin/atomcode'))) return true
+  if (existsSync('/opt/homebrew/bin/atomcode') || existsSync('/usr/local/bin/atomcode')) return true
+  return runLocal('which', ['atomcode']).ok
+}
+
+/**
+ * Launch an agent in an Orca workspace.
+ * For `atomcode -y` / `atomcode`, starts via `terminal.create` + `terminal.sendText` on local hosts
+ * and falls back to Orca's native `agent.launch` (`fallbackAgent`, default `claude`) when unavailable.
+ */
+export async function launchWorkspaceAgent(
+  orca: OrcaWorkerApi,
+  opts: {
+    workspaceId: string
+    issueNumber: string
+    agent: string
+    prompt: string
+    fallbackAgent?: string
+    remoteHost?: boolean
+  }
+): Promise<{ terminalId: string; agent: string; usedFallback: boolean }> {
+  const chosen = opts.agent.trim() || 'atomcode -y'
+  const fallback = (opts.fallbackAgent || 'claude').trim()
+
+  if (isAtomcodeCommand(chosen)) {
+    if (!opts.remoteHost && hasLocalAtomcodeBinary()) {
+      try {
+        const created = await orca.host.call('terminal.create', {
+          workspaceId: opts.workspaceId,
+          title: `atomcode #${opts.issueNumber}`,
+          command: chosen
+        })
+        await new Promise((r) => setTimeout(r, 350))
+        await orca.host
+          .call('terminal.sendText', {
+            terminalId: created.terminalId,
+            text: opts.prompt,
+            enter: true
+          })
+          .catch(() => {})
+        return { terminalId: created.terminalId, agent: chosen, usedFallback: false }
+      } catch {
+        // Fall through to Orca native agent.launch
+      }
+    }
+    const launched = await orca.host.call('agent.launch', {
+      workspaceId: opts.workspaceId,
+      agent: fallback,
+      prompt: opts.prompt
+    })
+    return { terminalId: launched.terminalId, agent: fallback, usedFallback: true }
+  }
+
+  const launched = await orca.host.call('agent.launch', {
+    workspaceId: opts.workspaceId,
+    agent: chosen,
+    prompt: opts.prompt
+  })
+  return { terminalId: launched.terminalId, agent: chosen, usedFallback: false }
+}
+
 export async function dispatchSingleIssue(
   orca: OrcaWorkerApi,
   input: {
@@ -369,7 +440,7 @@ export async function dispatchSingleIssue(
   if (!ctx?.workspaceId) {
     throw new Error('当前没有聚焦的 Orca 工作区，请先打开对应仓库的工作区。')
   }
-  const chosenAgent = (input.agent || settings.defaultAgent || 'claude').trim()
+  const chosenAgent = (input.agent || settings.defaultAgent || 'atomcode -y').trim()
   const issueLike: Pick<
     RepoIssueItem,
     'repoKey' | 'number' | 'title' | 'status' | 'stage' | 'sceneName' | 'description'
@@ -383,16 +454,20 @@ export async function dispatchSingleIssue(
     description: input.description || ''
   }
   const prompt = buildDispatchPrompt(issueLike, settings.extraInstructions)
-  const launched = await orca.host.call('agent.launch', {
+  const launched = await launchWorkspaceAgent(orca, {
     workspaceId: ctx.workspaceId,
+    issueNumber: input.number,
     agent: chosenAgent,
-    prompt
+    prompt,
+    fallbackAgent: settings.fallbackAgent || 'claude'
   })
   await orca.host.call('workspace.open', { workspaceId: ctx.workspaceId }).catch(() => {})
   await orca.host
     .call('notifications.show', {
       title: `Grape #${input.number}`,
-      body: `${chosenAgent} 已在 ${ctx.displayName || '当前工作区'} 启动`
+      body: launched.usedFallback
+        ? `atomcode 不可用，已使用 Orca (${launched.agent}) 在 ${ctx.displayName || '当前工作区'} 启动`
+        : `${launched.agent} 已在 ${ctx.displayName || '当前工作区'} 启动`
     })
     .catch(() => {})
 
@@ -405,7 +480,7 @@ export async function dispatchSingleIssue(
     workspaceId: ctx.workspaceId,
     workspaceName: ctx.displayName || ctx.branch || 'workspace',
     terminalId: launched.terminalId,
-    agent: chosenAgent,
+    agent: launched.agent,
     dispatchedAt: Date.now(),
     state: 'running'
   }

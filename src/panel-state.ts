@@ -57,6 +57,8 @@ export interface PanelState {
   settingsOpen: boolean
   baseUrlDraft: string
   tokenDraft: string
+  defaultAgentDraft: string
+  fallbackAgentDraft: string
 
   // Live Focus & Pins
   pins: PinCardState[]
@@ -158,6 +160,8 @@ export function createInitialPanelState(): PanelState {
     settingsOpen: false,
     baseUrlDraft: '',
     tokenDraft: '',
+    defaultAgentDraft: 'atomcode -y',
+    fallbackAgentDraft: 'claude',
 
     pins: [],
     pinsLoading: false,
@@ -170,7 +174,7 @@ export function createInitialPanelState(): PanelState {
     targets: null,
     batchQueue: [],
     batchProjectId: '',
-    batchAgent: 'claude',
+    batchAgent: 'atomcode -y',
     dispatches: [],
 
     reposResult: null,

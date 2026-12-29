@@ -221,7 +221,10 @@ describe('grape-orca worker integration', () => {
         'workspace.create': () => {
           wsCounter += 1
           return { workspaceId: `ws-${wsCounter}`, terminalId: `term-${wsCounter}` }
-        }
+        },
+        'terminal.create': () => ({ terminalId: `term-${wsCounter}` }),
+        'terminal.sendText': { accepted: true },
+        'agent.launch': () => ({ terminalId: `term-${wsCounter}` })
       }
     })
 
@@ -275,7 +278,7 @@ describe('grape-orca worker integration', () => {
 
       const workerCheck = await w.request('grape.worker.check')
       assert.ok(workerCheck.classification.state)
-      assert.equal(w.refusals.length, 0)
+      assert.deepEqual(w.refusals, [])
     } finally {
       await w.deactivate()
     }
@@ -374,6 +377,76 @@ describe('grape-orca worker integration', () => {
       assert.equal(fb.ok, true)
       assert.equal(fb.id, 'fb-9')
       assert.equal(w.refusals.length, 0)
+    } finally {
+      await w.deactivate()
+    }
+  })
+
+  test('dispatch.focused defaults to atomcode -y and falls back to Orca agent.launch on failure', async () => {
+    workerMod.useFetchForTests(createFetchMock([], []))
+
+    let terminalCmd = ''
+    let terminalText = ''
+    let fallbackAgent = ''
+    let shouldFailTerminal = false
+
+    const host = mockHost({
+      secrets: { 'grape-token': 'grape_tok' },
+      settings: { baseUrl: 'https://grape.example.com' },
+      results: {
+        'workspace.readContext': {
+          workspaceId: 'ws-focused',
+          branch: 'main',
+          displayName: 'app-main',
+          terminals: []
+        },
+        'terminal.create': (params: unknown) => {
+          if (shouldFailTerminal) throw new Error('terminal unavailable')
+          const p = params as { command?: string }
+          terminalCmd = p.command || ''
+          return { terminalId: 'term-atomcode-1' }
+        },
+        'terminal.sendText': (params: unknown) => {
+          const p = params as { text?: string }
+          terminalText = p.text || ''
+          return { accepted: true }
+        },
+        'agent.launch': (params: unknown) => {
+          const p = params as { agent?: string }
+          fallbackAgent = p.agent || ''
+          return { terminalId: 'term-orca-fallback' }
+        }
+      }
+    })
+
+    const w = await mountWorker(workerMod, { host })
+    try {
+      const first = await w.request('grape.dispatch.one', {
+        repoKey: 'gitcode:acme/app',
+        number: '42',
+        issueId: 42,
+        title: 'Test atomcode default'
+      })
+      // If atomcode binary is on host, terminal.create runs `atomcode -y`; otherwise it falls back cleanly to claude.
+      if (first.record.terminalId === 'term-atomcode-1') {
+        assert.equal(first.record.agent, 'atomcode -y')
+        assert.equal(terminalCmd, 'atomcode -y')
+        assert.match(terminalText, /#42/)
+      } else {
+        assert.equal(first.record.agent, 'claude')
+        assert.equal(fallbackAgent, 'claude')
+      }
+
+      shouldFailTerminal = true
+      const second = await w.request('grape.dispatch.one', {
+        repoKey: 'gitcode:acme/app',
+        number: '43',
+        issueId: 43,
+        title: 'Test Orca fallback'
+      })
+      assert.equal(second.record.terminalId, 'term-orca-fallback')
+      assert.equal(second.record.agent, 'claude')
+      assert.equal(fallbackAgent, 'claude')
     } finally {
       await w.deactivate()
     }

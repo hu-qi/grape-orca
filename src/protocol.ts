@@ -18,6 +18,7 @@ export interface ConnectionStatus {
 export interface PluginSettingsSnapshot {
   baseUrl: string
   defaultAgent: string
+  fallbackAgent: string
   deviceName: string
   statusFilter: string
   repoKeyFilter: string
