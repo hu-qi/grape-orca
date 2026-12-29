@@ -251,6 +251,7 @@ describe('task-view, version-gate & feedback', () => {
       assert.match(String(req.title), /^\[反馈\] Crash on open$/)
       assert.match(String(req.description), /Orca/)
       assert.equal(req.feedback_kind, 'orca-plugin')
+      assert.equal(req.repo_key, 'github:hu-qi/grape-orca')
     }
   })
 })

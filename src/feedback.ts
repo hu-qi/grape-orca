@@ -1,6 +1,6 @@
 import type { FeedbackEnv, FeedbackMineItem } from './protocol'
 
-export const FEEDBACK_REPO_KEY = 'gitcode:grape-dev/grape-orca'
+export const FEEDBACK_REPO_KEY = 'github:hu-qi/grape-orca'
 export const FEEDBACK_KIND = 'orca-plugin'
 export const FEEDBACK_TITLE_PREFIX = '[反馈] '
 export const FEEDBACK_TITLE_MAX = 195
