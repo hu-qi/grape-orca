@@ -1104,7 +1104,26 @@ async function handleAction(el: HTMLElement): Promise<void> {
     return
   }
   if (act === 'chat-refresh') {
-    await loadChatConversations()
+    await Promise.all([loadChatConversations(), loadChatConfig()])
+    return
+  }
+  if (act === 'chat-refresh-engine') {
+    await loadChatConfig()
+    setNotice('ok', '已刷新 Chat 引擎状态')
+    return
+  }
+  if (act === 'targets-refresh') {
+    try {
+      const targets = await rpc('grape.targets.list')
+      state.targets = targets
+      if (!state.batchProjectId && targets.projects[0]) {
+        state.batchProjectId = targets.projects[0].id
+      }
+      render()
+      setNotice('ok', '已刷新 Orca 项目列表')
+    } catch (err) {
+      setNotice('err', err instanceof Error ? err.message : String(err))
+    }
     return
   }
   if (act === 'chat-select') {

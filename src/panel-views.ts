@@ -42,6 +42,10 @@ function icon(name: IconName, size = 13): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`
 }
 
+function selectWrap(selectHtml: string, style = ''): string {
+  return `<span class="g-select-wrap"${style ? ` style="${style}"` : ''}>${selectHtml}<span class="g-select-chev">${icon('chev-down', 12)}</span></span>`
+}
+
 function tagClassForStatus(status: string): string {
   const s = status.toLowerCase()
   if (['completed', 'done', 'success', 'online', 'written-back'].includes(s)) return 'g-tag-ok'
@@ -181,10 +185,14 @@ function renderBatchTray(state: PanelState): string {
     </div>
     <div class="g-muted">${state.batchQueue.map((i) => `#${escapeHtml(i.number)}`).join(' · ')}</div>
     <div class="g-row g-wrap">
-      <select class="g-select" style="flex:1;min-width:130px" data-bind="batchProjectId">
-        ${projects.length ? options : '<option value="">无可用 Git 项目</option>'}
-      </select>
-      <select class="g-select" style="width:110px" data-bind="batchAgent">${agents}</select>
+      ${selectWrap(
+        `<select class="g-select" data-bind="batchProjectId">
+          ${projects.length ? options : '<option value="">无可用 Git 项目</option>'}
+        </select>`,
+        'flex:1;min-width:130px'
+      )}
+      <button class="g-icon-btn" data-act="targets-refresh" title="刷新项目列表" aria-label="刷新项目列表">${icon('refresh', 13)}</button>
+      ${selectWrap(`<select class="g-select" data-bind="batchAgent">${agents}</select>`, 'width:128px')}
       <button class="g-btn g-btn-primary" data-act="batch-run" ${projects.length ? '' : 'disabled'}>启动 ${state.batchQueue.length} 个 Worktree</button>
     </div>
   </div>`
@@ -269,14 +277,17 @@ function renderLiveTab(state: PanelState): string {
                   handoff.loading
                     ? '<span class="g-muted">加载可移交流水线…</span>'
                     : handoff.targets.length
-                      ? `<select class="g-select" style="flex:1" data-act="handoff-select" data-key="${escapeHtml(pin.key)}">
-                          ${handoff.targets
-                            .map(
-                              (t) =>
-                                `<option value="${escapeHtml(t.id)}" ${t.id === handoff.selected ? 'selected' : ''} ${t.isCurrent ? 'disabled' : ''}>${escapeHtml(t.displayName)}${t.isCurrent ? '（当前）' : ''}</option>`
-                            )
-                            .join('')}
-                        </select>
+                      ? `${selectWrap(
+                          `<select class="g-select" data-act="handoff-select" data-key="${escapeHtml(pin.key)}">
+                            ${handoff.targets
+                              .map(
+                                (t) =>
+                                  `<option value="${escapeHtml(t.id)}" ${t.id === handoff.selected ? 'selected' : ''} ${t.isCurrent ? 'disabled' : ''}>${escapeHtml(t.displayName)}${t.isCurrent ? '（当前）' : ''}</option>`
+                              )
+                              .join('')}
+                          </select>`,
+                          'flex:1'
+                        )}
                         <button class="g-btn g-btn-xs g-btn-primary" data-act="pin-handoff-submit" data-key="${escapeHtml(pin.key)}" data-platform="${escapeHtml(pin.platform)}" data-owner="${escapeHtml(pin.owner)}" data-repo="${escapeHtml(pin.repo)}" data-issue="${escapeHtml(pin.number)}">确定移交</button>
                         <button class="g-btn g-btn-xs g-btn-ghost" data-act="pin-handoff-close" data-key="${escapeHtml(pin.key)}">取消</button>`
                       : '<span class="g-muted">没有可移交的目标流水线</span>'
@@ -423,15 +434,17 @@ function renderBrowseIssueList(state: PanelState): string {
       <textarea class="g-textarea" rows="3" placeholder="需求描述（可选）" data-bind="createDesc">${escapeHtml(state.createDesc)}</textarea>
       ${
         state.createScenes.length
-          ? `<select class="g-select" data-bind="createSceneId">
-              <option value="">默认流水线</option>
-              ${state.createScenes
-                .map(
-                  (s) =>
-                    `<option value="${escapeHtml(s.id)}" ${s.id === state.createSceneId ? 'selected' : ''}>${escapeHtml(s.displayName)}${s.workBranch ? ` · ${escapeHtml(s.workBranch)}` : ''}</option>`
-                )
-                .join('')}
-            </select>`
+          ? selectWrap(
+              `<select class="g-select" data-bind="createSceneId">
+                <option value="">默认流水线</option>
+                ${state.createScenes
+                  .map(
+                    (s) =>
+                      `<option value="${escapeHtml(s.id)}" ${s.id === state.createSceneId ? 'selected' : ''}>${escapeHtml(s.displayName)}${s.workBranch ? ` · ${escapeHtml(s.workBranch)}` : ''}</option>`
+                  )
+                  .join('')}
+              </select>`
+            )
           : ''
       }
       ${state.createError ? `<div class="g-callout g-callout-err">${escapeHtml(state.createError)}</div>` : ''}
@@ -697,18 +710,22 @@ function renderChatTab(state: PanelState): string {
           <span class="g-dot ${engineOk ? 'g-dot-ok' : 'g-dot-err'}"></span>
           <span>${engineOk ? '引擎可用' : '引擎不可认领'}</span>
         </span>
-        <select class="g-select" style="flex:1;min-width:150px" data-bind="chatEngineSelect">
-          ${
-            cfg.backends.length
-              ? cfg.backends
-                  .map((b) => {
-                    const ok = b.status === 'online' && b.healthy
-                    return `<option value="${b.runtimeId}" data-uid="${escapeHtml(b.engineUid)}" ${selEngine?.runtimeId === b.runtimeId ? 'selected' : ''}>${ok ? '●' : '○'} ${escapeHtml(b.displayName)}</option>`
-                  })
-                  .join('')
-              : `<option value="">${escapeHtml(selEngine?.displayName || '未配置引擎')}</option>`
-          }
-        </select>
+        ${selectWrap(
+          `<select class="g-select" data-bind="chatEngineSelect">
+            ${
+              cfg.backends.length
+                ? cfg.backends
+                    .map((b) => {
+                      const ok = b.status === 'online' && b.healthy
+                      return `<option value="${b.runtimeId}" data-uid="${escapeHtml(b.engineUid)}" ${selEngine?.runtimeId === b.runtimeId ? 'selected' : ''}>${ok ? '●' : '○'} ${escapeHtml(b.displayName)}</option>`
+                    })
+                    .join('')
+                : `<option value="">${escapeHtml(selEngine?.displayName || '未配置引擎')}</option>`
+            }
+          </select>`,
+          'flex:1;min-width:140px'
+        )}
+        <button class="g-icon-btn" data-act="chat-refresh-engine" title="刷新引擎状态" aria-label="刷新引擎状态">${icon('refresh', 13)}</button>
         ${
           !engineOk && healthyBackend
             ? `<button class="g-btn g-btn-xs g-btn-primary" data-act="chat-switch-healthy" data-rid="${healthyBackend.runtimeId}" data-uid="${escapeHtml(healthyBackend.engineUid)}">切到可用引擎</button>`
@@ -722,7 +739,7 @@ function renderChatTab(state: PanelState): string {
     ? `<div class="g-card">
         ${engineHtml}
         <div class="g-row g-wrap">
-          <select class="g-select" style="flex:1;min-width:150px" data-bind="chatRepoKey">${repoOpts}</select>
+          ${selectWrap(`<select class="g-select" data-bind="chatRepoKey">${repoOpts}</select>`, 'flex:1;min-width:150px')}
           <button class="g-btn g-btn-primary" data-act="chat-create" ${state.chatLoading ? 'disabled' : ''}>${icon('plus', 13)}<span>新建对话</span></button>
           <button class="g-icon-btn" data-act="chat-refresh" ${state.chatLoading ? 'disabled' : ''} title="刷新会话" aria-label="刷新会话">${icon('refresh', 14)}</button>
         </div>
@@ -1014,19 +1031,23 @@ export function renderPanelHtml(state: PanelState): string {
         <div class="g-kv-group">
           <div class="g-kv-row" style="align-items:center">
             <span class="g-kv-k">默认 Agent</span>
-            <select class="g-select" data-bind="defaultAgentDraft">
-              ${['atomcode -y', 'atomcode', 'claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
-                .map((a) => `<option value="${a}" ${a === state.defaultAgentDraft ? 'selected' : ''}>${a}</option>`)
-                .join('')}
-            </select>
+            ${selectWrap(
+              `<select class="g-select" data-bind="defaultAgentDraft">
+                ${['atomcode -y', 'atomcode', 'claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
+                  .map((a) => `<option value="${a}" ${a === state.defaultAgentDraft ? 'selected' : ''}>${a}</option>`)
+                  .join('')}
+              </select>`
+            )}
           </div>
           <div class="g-kv-row" style="align-items:center">
             <span class="g-kv-k">Orca 兜底</span>
-            <select class="g-select" data-bind="fallbackAgentDraft">
-              ${['claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
-                .map((a) => `<option value="${a}" ${a === state.fallbackAgentDraft ? 'selected' : ''}>${a}</option>`)
-                .join('')}
-            </select>
+            ${selectWrap(
+              `<select class="g-select" data-bind="fallbackAgentDraft">
+                ${['claude', 'codex', 'gemini', 'cursor', 'qwen-code', 'opencode', 'dsh']
+                  .map((a) => `<option value="${a}" ${a === state.fallbackAgentDraft ? 'selected' : ''}>${a}</option>`)
+                  .join('')}
+              </select>`
+            )}
           </div>
         </div>
         <div class="g-row g-wrap">

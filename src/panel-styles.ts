@@ -360,6 +360,29 @@ button, input, textarea, select {
   outline: none;
   transition: border-color .14s ease, box-shadow .14s ease;
 }
+.g-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.g-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 30px;
+  padding: 4px 28px 4px 10px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.g-select-chev {
+  position: absolute;
+  right: 9px;
+  pointer-events: none;
+  display: inline-flex;
+  color: var(--orca-muted-foreground);
+  opacity: 0.78;
+}
 .g-search-wrap .g-input {
   padding-left: 30px;
   border-radius: 10px;
