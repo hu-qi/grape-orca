@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "grape-orca",
   "name": "Grape",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Grape multi-agent DevOps workbench for Orca: live pipeline monitor, cloud-local takeover, repo browser, issue chat, local worker onboarding, workspace dispatch, and MCP tools.",
   "license": "MIT",
   "homepage": "https://www.grapedev.cn",
